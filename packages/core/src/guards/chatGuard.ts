@@ -74,11 +74,17 @@ function resultTexts(content: string | ToolResultPart[]): string[] {
     : content.flatMap((part) => (part.type === 'text' ? [part.text] : []));
 }
 
-function forModel(salt: string, policy: GuardPolicy, messages: ChatMessage[]): ChatMessage[] {
+function forModel(
+  { salt, policy, foreignAddresses }: { salt: string; policy: GuardPolicy; foreignAddresses?: ForeignAddresses },
+  messages: ChatMessage[],
+): ChatMessage[] {
   return messages.map((message) => {
     switch (message.role) {
       case 'system':
-        return { role: 'system', content: systemPrompt({ salt, instructions: message.content, policy }) };
+        return {
+          role: 'system',
+          content: systemPrompt({ salt, instructions: message.content, policy, foreignAddresses }),
+        };
       case 'tool':
         return {
           ...message,
@@ -122,7 +128,7 @@ export function createChatGuard(policy: GuardPolicy = {}, { foreignAddresses }: 
   return {
     salt,
     policy,
-    forModel: (messages) => forModel(salt, policy, messages),
+    forModel: (messages) => forModel({ salt, policy, foreignAddresses }, messages),
     remember: (messages) => {
       for (const message of messages.filter((item) => !seen.has(item))) {
         seen.add(message);
