@@ -35,11 +35,14 @@ const signals = (userAgent: string, extra: Partial<BrowserSignals> = {}): Browse
   userAgent, brands: [], brave: false, mobile: false, ...extra,
 });
 
-test('Safari on an iPhone gets the AI Wallet app from the wallet\'s Safari page', () => {
+// SFSafariViewController, in which other apps show a page, sends Safari's exact user agent and runs no extension.
+test('Safari on an iPhone gets the app from the wallet\'s Safari page, or the page in the app\'s browser', () => {
   for (const userAgent of [SAFARI_17, SAFARI_16, `${IPAD_17} Version/17.4 Mobile/15E148 Safari/604.1`]) {
     assert.deepEqual(walletRouteOf(signals(userAgent), PAGE), {
       kind: 'iphoneSafari',
       appUrl: 'https://tensorpass.app/wallet?browser=safari',
+      appBrowserUrl: APP_URL,
+      pageMenu: true,
     }, userAgent);
   }
 });
@@ -171,6 +174,7 @@ test('an iPad that presents itself as a Mac takes the iPhone\'s route, told apar
   assert.deepEqual(iosBrowserOf(safari, 5), { safari: true, version: 0 });
   assert.deepEqual(walletRouteOf(signals(safari, { touchPoints: 5 }), PAGE), {
     kind: 'iphoneSafari', appUrl: 'https://tensorpass.app/wallet?browser=safari', appBrowserUrl: APP_URL,
+    pageMenu: false,
   });
   // Its iPadOS version is unknown, so another browser gets the app's link only.
   assert.deepEqual(walletRouteOf(signals(chrome, { touchPoints: 5 }), PAGE), {
@@ -189,13 +193,8 @@ test('Firefox on an iPad, which sends Safari\'s Mac user agent, gets Safari\'s r
   const firefoxIpad = `${MAC} Version/26.4 Safari/605.1.15`;
   assert.deepEqual(walletRouteOf(signals(firefoxIpad, { touchPoints: 5, platform: 'MacIntel' }), PAGE), {
     kind: 'iphoneSafari', appUrl: 'https://tensorpass.app/wallet?browser=safari', appBrowserUrl: APP_URL,
+    pageMenu: false,
   });
-  // Safari on an iPhone, and on an iPad that sends its own user agent, has nothing to tell apart.
-  for (const userAgent of [SAFARI_17, `${IPAD_17} Version/17.4 Mobile/15E148 Safari/604.1`]) {
-    assert.deepEqual(walletRouteOf(signals(userAgent, { touchPoints: 5 }), PAGE), {
-      kind: 'iphoneSafari', appUrl: 'https://tensorpass.app/wallet?browser=safari',
-    }, userAgent);
-  }
   // Brave on an iPad names itself through `navigator.brave` and keeps the other browsers' route, and a Mac keeps
   // the computer's.
   assert.deepEqual(walletRouteOf(signals(firefoxIpad, { touchPoints: 5, brave: true }), PAGE), {

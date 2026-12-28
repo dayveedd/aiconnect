@@ -61,13 +61,13 @@ export function walletStep(route: WalletRoute, messages: PickerMessages, access:
         links: [link(installLabel(messages, route.browser), route.url, true)],
       };
     case 'iphoneSafari': {
-      const links = [link(phone.appButton, route.appUrl, true)];
-      if (route.appBrowserUrl) {
-        links.push(link(phone.appBrowserButton, route.appBrowserUrl, false, true));
-      }
-      // Safari on an iPad, which presents as a Mac and so has `appBrowserUrl`, keeps a button for extensions beside the
-      // address, as on a Mac. An iPhone lists them in the Page Menu alone.
-      const iphoneLine = route.appBrowserUrl ? undefined : phone.alreadyAdded;
+      const links = [
+        link(phone.appButton, route.appUrl, true),
+        link(phone.appBrowserButton, route.appBrowserUrl, false, true),
+      ];
+      // Safari on an iPad that presents as a Mac keeps a button for extensions beside the address, as on a Mac. An
+      // iPhone lists them in the Page Menu alone.
+      const iphoneLine = route.pageMenu ? phone.alreadyAdded : undefined;
       const aside = iphoneLine ?? messages.safariAlreadyAdded;
       return { title: phone.appTitle, text: phone.appText, aside, links };
     }

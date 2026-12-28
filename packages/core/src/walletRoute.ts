@@ -20,9 +20,10 @@ export type WalletRoute =
   // Use TensorPass to open the TensorPass app (`AiConnect.handOverToApp`).
   | { kind: 'androidApp' }
   // In Safari on an iPhone, the visitor installs the AI Wallet app, whose Safari extension connects the page to
-  // the wallet. On an iPad presenting as a Mac, `appBrowserUrl` also opens the page in the app's browser, since
-  // Firefox there sends Safari's user agent and cannot run the extension.
-  | { kind: 'iphoneSafari'; appUrl: string; appBrowserUrl?: string }
+  // the wallet. `appBrowserUrl` also opens the page in the app's browser, since a page another app shows in
+  // SFSafariViewController, and Firefox on an iPad, send Safari's user agent and cannot run the extension.
+  // `pageMenu` says whether Safari lists its extensions in the Page Menu, as it does unless an iPad presents as a Mac.
+  | { kind: 'iphoneSafari'; appUrl: string; appBrowserUrl: string; pageMenu: boolean }
   // Any other iPhone browser opens the page again in Safari when iOS has the scheme, or in the app's browser.
   | { kind: 'iphoneBrowser'; safariUrl: string | null; appUrl: string };
 
@@ -127,12 +128,14 @@ export function walletRouteOf(signals: BrowserSignals, pageUrl: string): WalletR
     return { kind: 'install', browser, url: walletInstallUrl(browser) };
   }
   if (ios.safari) {
-    // Firefox for iOS on an iPad sends Safari's Mac user agent by default, the same as Safari on an iPad in
-    // desktop mode, so the route cannot tell the two apart and offers the app's browser as a second choice.
+    // SFSafariViewController, in which other apps show a page, sends Safari's exact user agent and runs no extension.
+    // Firefox for iOS on an iPad sends Safari's Mac user agent by default, the same as Safari on an iPad in desktop
+    // mode. The route cannot tell either from Safari, so it offers the app's browser as a second choice.
     return {
       kind: 'iphoneSafari',
       appUrl: walletInstallUrl('safari'),
-      ...(MAC.test(signals.userAgent) ? { appBrowserUrl: walletAppLink(pageUrl) } : {}),
+      appBrowserUrl: walletAppLink(pageUrl),
+      pageMenu: !MAC.test(signals.userAgent),
     };
   }
   const safariUrl = ios.version >= SAFARI_SCHEME_SINCE ? safariLink(pageUrl) : null;

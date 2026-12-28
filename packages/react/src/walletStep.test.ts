@@ -5,6 +5,9 @@ import { linkTarget, namedWalletHost, walletStep } from './walletStep.ts';
 
 const en = builtInMessages.en;
 const APP_URL = 'https://tensorpass.app/open?url=https%3A%2F%2Fshop.example%2F';
+const IPHONE_SAFARI = {
+  kind: 'iphoneSafari', appUrl: 'https://tensorpass.app/wallet?browser=safari', appBrowserUrl: APP_URL, pageMenu: true,
+} as const;
 
 test('a computer gets one install link for its browser, opened beside the site', () => {
   const step = walletStep({ kind: 'install', browser: 'firefox', url: 'https://tensorpass.app/wallet?browser=firefox' },
@@ -23,11 +26,10 @@ test('Safari on a Mac tells a visitor who already added the wallet to allow it f
 });
 
 test('Safari on an iPhone, whose toolbar shows no extension, sends that visitor to the Page Menu button', () => {
-  const route = { kind: 'iphoneSafari', appUrl: 'https://tensorpass.app/wallet?browser=safari' } as const;
-  assert.equal(walletStep(route, en).aside, 'Already added? Tap the Page Menu button in Safari\'s address bar, '
+  assert.equal(walletStep(IPHONE_SAFARI, en).aside, 'Already added? Tap the Page Menu button in Safari\'s address bar, '
     + 'tap AI Wallet and choose Always Allow on Every Website.');
   for (const [locale, messages] of Object.entries(builtInMessages)) {
-    const { aside } = walletStep(route, messages);
+    const { aside } = walletStep(IPHONE_SAFARI, messages);
     assert.match(aside ?? '', /Safari.*AI Wallet/, locale);
     assert.notEqual(aside, messages.safariAlreadyAdded, locale);
   }
@@ -35,13 +37,13 @@ test('Safari on an iPhone, whose toolbar shows no extension, sends that visitor 
 
 test('a site whose own messages have no line for the iPhone keeps its Safari line there', () => {
   const own = { ...en, phone: { ...en.phone, alreadyAdded: undefined }, safariAlreadyAdded: 'Allow the wallet.' };
-  const step = walletStep({ kind: 'iphoneSafari', appUrl: 'https://tensorpass.app/wallet?browser=safari' }, own);
+  const step = walletStep(IPHONE_SAFARI, own);
   assert.equal(step.aside, 'Allow the wallet.');
 });
 
 test('Safari on an iPhone gets the app, and another browser hands the page to Safari then to the app', () => {
-  const safari = walletStep({ kind: 'iphoneSafari', appUrl: 'https://tensorpass.app/wallet?browser=safari' }, en);
-  assert.deepEqual(safari.links.map(({ label }) => label), ['Get the TensorPass app']);
+  const safari = walletStep(IPHONE_SAFARI, en);
+  assert.deepEqual(safari.links.map(({ label }) => label), ['Get the TensorPass app', 'Open in TensorPass']);
   const other = walletStep({ kind: 'iphoneBrowser', safariUrl: 'x-safari-https://shop.example/', appUrl: APP_URL },
     en);
   assert.equal(other.title, 'Continue in Safari or in TensorPass');
@@ -54,9 +56,7 @@ test('Safari on an iPhone gets the app, and another browser hands the page to Sa
 });
 
 test('Safari\'s step on an iPad presenting as a Mac adds Open in TensorPass, for Firefox, which looks the same', () => {
-  const step = walletStep({
-    kind: 'iphoneSafari', appUrl: 'https://tensorpass.app/wallet?browser=safari', appBrowserUrl: APP_URL,
-  }, en);
+  const step = walletStep({ ...IPHONE_SAFARI, pageMenu: false }, en);
   assert.equal(step.title, en.phone.appTitle);
   assert.equal(step.aside, en.safariAlreadyAdded);
   assert.deepEqual(step.links.map(({ label, href, newTab, secondary }) => [label, href, newTab, secondary]), [

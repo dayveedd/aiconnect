@@ -42,6 +42,20 @@ test.describe('Safari on an iPhone', () => {
     await expect(chatGpt(dialog).locator('.aic-choice-tag')).toHaveText('App');
   });
 
+  // SFSafariViewController, in which other apps show a page, looks the same to the page and lists no extension.
+  test('after a tap, the page can also open in TensorPass, beside the line on the Page Menu', async ({
+    page, context,
+  }) => {
+    await context.route('https://tensorpass.app/**', (route) => route.fulfill({ body: 'The app\'s page' }));
+    const dialog = await openConnectWindow(page);
+    const inApp = dialog.getByRole('link', { name: 'Open in TensorPass' });
+    await expect(inApp).toHaveCount(0);
+    await chatGpt(dialog).tap();
+    await expect(dialog.getByText('Already added? Tap the Page Menu button')).toBeVisible();
+    await expect(inApp).toHaveAttribute('href', `${APP_LINK}${encodeURIComponent(`${ORIGIN}/`)}`);
+    await expect(inApp).not.toHaveAttribute('target');
+  });
+
   test('a hand over\'s question waits in the question box, and nothing asks it', async ({ page }) => {
     for (const module of ['inline', 'search']) {
       await page.goto(`/?module=${module}#aiconnect-draft=${encodeURIComponent(DRAFT)}`);
