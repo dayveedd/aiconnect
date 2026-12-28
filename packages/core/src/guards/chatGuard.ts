@@ -13,7 +13,9 @@ import {
   attachmentEnvelope, newSalt, systemPrompt, toolResultEnvelope, toolResultPartsEnvelope,
 } from './envelopes.ts';
 import { compilePatterns } from './policy.ts';
-import type { AnswerStop, AnswerVerdict, GuardPolicy, QuestionStop, QuestionVerdict } from './policy.ts';
+import type {
+  AnswerStop, AnswerVerdict, ForeignAddresses, GuardPolicy, QuestionStop, QuestionVerdict,
+} from './policy.ts';
 import { compileQuestionPatterns, validateContent } from './questionGuard.ts';
 
 export interface ChatGuard {
@@ -92,7 +94,13 @@ function forModel(salt: string, policy: GuardPolicy, messages: ChatMessage[]): C
   });
 }
 
-export function createChatGuard(policy: GuardPolicy = {}): ChatGuard {
+export interface ChatGuardOptions {
+  // `text` for an interface that draws a link of an answer only where `linkAllowed` says so, and no image and no HTML
+  // of it; `stop` when left out.
+  foreignAddresses?: ForeignAddresses;
+}
+
+export function createChatGuard(policy: GuardPolicy = {}, { foreignAddresses }: ChatGuardOptions = {}): ChatGuard {
   // Read once here, so a pattern that is not a valid regular expression fails when the chat starts.
   compilePatterns([...policy.denyPatterns ?? [], ...policy.withholdPatterns ?? []]);
   compileQuestionPatterns(policy.questionPatterns);
@@ -108,6 +116,7 @@ export function createChatGuard(policy: GuardPolicy = {}): ChatGuard {
     visitorText,
     toolResults: returned,
     origin: globalThis.location?.origin,
+    foreignAddresses,
     partial,
   });
   return {
