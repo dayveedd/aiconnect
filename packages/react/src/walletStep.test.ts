@@ -35,6 +35,14 @@ test('Safari on an iPhone, whose toolbar shows no extension, sends that visitor 
   }
 });
 
+test('a route from before `pageMenu` keeps its words: only an iPad presenting as a Mac had `appBrowserUrl`', () => {
+  const { kind, appUrl } = IPHONE_SAFARI;
+  const iphone = walletStep({ kind, appUrl }, en);
+  assert.equal(iphone.aside, en.phone.alreadyAdded);
+  assert.deepEqual(iphone.links.map(({ label }) => label), ['Get the TensorPass app']);
+  assert.equal(walletStep({ kind, appUrl, appBrowserUrl: APP_URL }, en).aside, en.safariAlreadyAdded);
+});
+
 test('a site whose own messages have no line for the iPhone keeps its Safari line there', () => {
   const own = { ...en, phone: { ...en.phone, alreadyAdded: undefined }, safariAlreadyAdded: 'Allow the wallet.' };
   const step = walletStep(IPHONE_SAFARI, own);

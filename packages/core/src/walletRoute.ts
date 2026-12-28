@@ -22,8 +22,9 @@ export type WalletRoute =
   // In Safari on an iPhone, the visitor installs the AI Wallet app, whose Safari extension connects the page to
   // the wallet. `appBrowserUrl` also opens the page in the app's browser, since a page another app shows in
   // SFSafariViewController, and Firefox on an iPad, send Safari's user agent and cannot run the extension.
-  // `pageMenu` says whether Safari lists its extensions in the Page Menu, as it does unless an iPad presents as a Mac.
-  | { kind: 'iphoneSafari'; appUrl: string; appBrowserUrl: string; pageMenu: boolean }
+  // `pageMenu` picks the words for a visitor who already added the wallet, Safari's Page Menu or, on an iPad presenting
+  // as a Mac, its toolbar. It does not say that the browser lists extensions there. `walletRouteOf` gives both.
+  | { kind: 'iphoneSafari'; appUrl: string; appBrowserUrl?: string; pageMenu?: boolean }
   // Any other iPhone browser opens the page again in Safari when iOS has the scheme, or in the app's browser.
   | { kind: 'iphoneBrowser'; safariUrl: string | null; appUrl: string };
 
